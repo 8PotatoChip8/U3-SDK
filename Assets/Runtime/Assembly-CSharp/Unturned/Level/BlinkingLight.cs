@@ -12,8 +12,18 @@ namespace SDG.Unturned
 
 		private float blinkTime;
 
-		private void Update()
+		/// <summary>
+		/// Driven by LightLODManager once per frame instead of a per-component Update.
+		/// Konner 2026-07-07: consolidated to avoid the overhead of one native MonoBehaviour
+		/// update call per blinking light.
+		/// </summary>
+		internal void Tick()
 		{
+			if (target == null)
+			{
+				return;
+			}
+
 			if (Time.time - blinkTime < 1.0f)
 			{
 				return;
@@ -21,6 +31,16 @@ namespace SDG.Unturned
 			blinkTime = Time.time;
 
 			target.SetActive(!target.activeSelf);
+		}
+
+		private void OnEnable()
+		{
+			LightLODManager.Register(this);
+		}
+
+		private void OnDisable()
+		{
+			LightLODManager.Unregister(this);
 		}
 	}
 }

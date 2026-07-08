@@ -20,7 +20,12 @@ namespace SDG.Unturned
 		private float sqrTransitionStart;
 		private float sqrTransitionEnd;
 
-		private void apply()
+		/// <summary>
+		/// Driven by LightLODManager once per frame instead of a per-component Update.
+		/// Konner 2026-07-07: moved here to avoid the overhead of one native MonoBehaviour
+		/// update call per light in areas with many dynamic lights.
+		/// </summary>
+		internal void Tick()
 		{
 			if (targetLight == null || targetLight.type == LightType.Area || targetLight.type == LightType.Directional)
 			{
@@ -65,23 +70,16 @@ namespace SDG.Unturned
 			}
 		}
 
-		private void Update()
-		{
-			apply();
-		}
-
 		private void Start()
 		{
 			if (targetLight == null || targetLight.type == LightType.Area || targetLight.type == LightType.Directional)
 			{
-				enabled = false;
 				return;
 			}
 
 			if (HelperClass.WantsLightLodsOff)
 			{
-				enabled = false;
-				targetLight.enabled = true; // Ensure light is enabled because apply() would've otherwise enabled.
+				targetLight.enabled = true; // Ensure light is enabled because Tick() would've otherwise enabled.
 				return;
 			}
 
@@ -103,8 +101,20 @@ namespace SDG.Unturned
 			sqrTransitionStart = transitionStart * transitionStart;
 			sqrTransitionEnd = transitionEnd * transitionEnd;
 
-			apply();
+			Tick();
+
+			LightLODManager.Register(this);
 		}
+
+		private void OnDestroy()
+		{
+			LightLODManager.Unregister(this);
+		}
+
+		/// <summary>
+		/// True when light LODs should be skipped (cinematic mode or -DisableLightLODs).
+		/// </summary>
+		internal static bool WantsLightLODsOff => HelperClass.WantsLightLodsOff;
 
 		/// <summary>
 		/// Prevents static member from being initialized during MonoBehaviour construction. (Unity warning)

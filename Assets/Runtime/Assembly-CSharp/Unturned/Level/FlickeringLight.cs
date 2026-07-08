@@ -15,7 +15,12 @@ namespace SDG.Unturned
 		private float blackoutTime;
 		private float blackoutDelay;
 
-		private void Update()
+		/// <summary>
+		/// Driven by LightLODManager once per frame instead of a per-component Update.
+		/// Konner 2026-07-07: consolidated to avoid the overhead of one native MonoBehaviour
+		/// update call per flickering light.
+		/// </summary>
+		internal void Tick()
 		{
 			float intensity = Random.Range(0.9f, 1.4f);
 
@@ -38,6 +43,16 @@ namespace SDG.Unturned
 			{
 				material.SetColor("_EmissionColor", new Color(intensity, intensity, intensity));
 			}
+		}
+
+		private void OnEnable()
+		{
+			LightLODManager.Register(this);
+		}
+
+		private void OnDisable()
+		{
+			LightLODManager.Unregister(this);
 		}
 
 		private void Awake()
