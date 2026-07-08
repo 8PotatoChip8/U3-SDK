@@ -2104,15 +2104,18 @@ namespace SDG.Unturned
 			UnityEngine.Profiling.Profiler.EndSample();
 			UnityEngine.Profiling.Profiler.BeginSample("Water");
 
-			UnityEngine.Profiling.Profiler.BeginSample("getWaterSurfaceElevation");
-			float surfaceLevel = SDG.Framework.Water.WaterUtility.getWaterSurfaceElevation(point);
+			UnityEngine.Profiling.Profiler.BeginSample("getWaterInfo");
+			// Konner 2026-07-07: combined into a single volume pass so the overlapping water
+			// volumes are only iterated once per frame instead of twice (surface elevation and
+			// underwater check were separate calls).
+			SDG.Framework.Water.WaterUtility.getWaterInfo(point, out bool isUnderwater, out float surfaceLevel);
 			UnityEngine.Profiling.Profiler.EndSample();
 			if (!enableUnderwaterEffects)
 			{
 				surfaceLevel = -1024;
 			}
 
-			if (enableUnderwaterEffects && SDG.Framework.Water.WaterUtility.isPointUnderwater(point))
+			if (enableUnderwaterEffects && isUnderwater)
 			{
 				waterAudio.volume = 0;
 				belowAudio.volume = 1;

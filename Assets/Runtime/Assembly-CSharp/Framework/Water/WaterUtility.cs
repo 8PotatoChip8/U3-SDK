@@ -110,5 +110,51 @@ namespace SDG.Framework.Water
 				surfaceElevation = -1024;
 			}
 		}
+
+		/// <summary>
+		/// Combined surface elevation and underwater check in a single volume pass.
+		/// Konner 2026-07-07: LevelLighting.UpdateForViewer was calling getWaterSurfaceElevation and
+		/// isPointUnderwater separately every frame, each iterating the overlapping water volumes
+		/// (and the former raycasting against them). This matches both results in one pass so the
+		/// volume list is only walked once per frame.
+		/// </summary>
+		public static void getWaterInfo(Vector3 point, out bool isUnderwater, out float surfaceElevation)
+		{
+			isUnderwater = false;
+			surfaceElevation = -1024;
+
+			List<WaterVolume> volumesToTest = WaterVolumeManager.Get().GetOverlapTestVolumes(point);
+			if (volumesToTest == null)
+			{
+				return;
+			}
+
+			bool foundSurface = false;
+			Ray ray = new Ray(point, new Vector3(0, -1, 0));
+			foreach (WaterVolume volume in volumesToTest)
+			{
+				if (volume.IsPositionInsideVolume(point))
+				{
+					isUnderwater = true;
+					surfaceElevation = getWaterSurfaceElevation(volume, point);
+					return;
+				}
+
+				RaycastHit hit;
+				if (volume.volumeCollider.Raycast(ray, out hit, 2048))
+				{
+					if (hit.point.y > surfaceElevation)
+					{
+						surfaceElevation = hit.point.y;
+						foundSurface = true;
+					}
+				}
+			}
+
+			if (!foundSurface)
+			{
+				surfaceElevation = -1024;
+			}
+		}
 	}
 }
